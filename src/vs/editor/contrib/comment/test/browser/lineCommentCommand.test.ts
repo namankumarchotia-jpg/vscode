@@ -86,6 +86,40 @@ suite('Editor Contrib - Line Comment Command', () => {
 		);
 	});
 
+	test('issue #352537: bat line comment token must not add a second space', function () {
+		// Regression test for https://github.com/microsoft/vscode/issues/352537:
+		// the bat language configuration shipped `"lineComment": "@REM "` (with a
+		// trailing space), and LineCommentCommand appends another space when
+		// `insertSpace` is true, so Ctrl+/ produced `@REM  echo hello`.
+		// With the fixed token `@REM` the toggle inserts exactly one space.
+		const testBatLineCommentCommand = createTestCommandHelper(
+			{ lineComment: '@REM' },
+			(accessor, sel) => new LineCommentCommand(accessor.get(ILanguageConfigurationService), sel, 4, Type.Toggle, true, true)
+		);
+
+		testBatLineCommentCommand(
+			[
+				'echo hello'
+			],
+			new Selection(1, 1, 1, 1),
+			[
+				'@REM echo hello'
+			],
+			new Selection(1, 6, 1, 6)
+		);
+
+		testBatLineCommentCommand(
+			[
+				'@REM echo hello'
+			],
+			new Selection(1, 1, 1, 1),
+			[
+				'echo hello'
+			],
+			new Selection(1, 1, 1, 1)
+		);
+	});
+
 	test('comment with token column fixed', function () {
 		testLineCommentCommandTokenFirstColumn(
 			[
